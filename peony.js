@@ -59,22 +59,24 @@ function cuppedPetal(radius, rnd) {
 function buildPeony() {
   const rnd = seeded(77);
   let defs = "";
-  let shapes = "";
-  const petal = (angle, layer, art) =>
-    `<g transform="rotate(${angle.toFixed(1)})"><g class="petal" style="--layer:${layer}">${art}</g></g>`;
+  const layers = []; // back to front
+  const petal = (angle, art) => `<g transform="rotate(${angle.toFixed(1)})">${art}</g>`;
   const gradient = (id, r, stops, colors) =>
     `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${r}">${stops
       .map((offset, i) => `<stop offset="${offset}" stop-color="${colors[i]}"/>`)
       .join("")}</radialGradient>`;
 
   // Leaves peeking out from behind
+  let leaves = "";
   for (const angle of [112, 140, 236]) {
-    shapes += petal(angle, 6, `<path d="M0 0C-32 -50 -26 -90 0 -110C26 -90 32 -50 0 0Z" fill="#123E8C"/>
+    leaves += petal(angle, `<path d="M0 0C-32 -50 -26 -90 0 -110C26 -90 32 -50 0 0Z" fill="#123E8C"/>
       <path d="M0 0V-104" stroke="#4C8CE0" fill="none"/>`);
   }
+  layers.push(leaves);
 
   OPEN_PETALS.forEach((layer, n) => {
     defs += gradient(`open${n}`, layer.length, [0.3, 0.68, 1], layer.colors);
+    let ring = "";
     const offset = 20 + n * 34;
     for (let i = 0; i < layer.petals; i++) {
       const angle = offset + (i * 360) / layer.petals + (rnd() - 0.5) * 16;
@@ -84,24 +86,27 @@ function buildPeony() {
         .map((v) => `M${polar(length * 0.4, v * layer.spread * 0.8)}L${polar(length * (0.88 - Math.abs(v) * 0.15), v * layer.spread)}`)
         .join("");
       // The larger dark copy underneath reads as a soft shadow
-      shapes += petal(angle, 5 - n, `<path d="${d}" fill="#06153F" opacity=".22" transform="scale(1.04)"/>
+      ring += petal(angle, `<path d="${d}" fill="#06153F" opacity=".22" transform="scale(1.04)"/>
         <path d="${d}" fill="url(#open${n})" stroke="#EAF5FF" stroke-opacity=".6" stroke-width=".6"/>
         <path d="${veins}" fill="none" stroke="#F2F9FF" stroke-opacity=".2" stroke-width=".7"/>`);
     }
+    layers.push(ring);
   });
 
   // The hollow of the cup
   defs += gradient("hollow", 50, [0, 0.6, 1], ["#0A2262", "#143C96", "#2A64C8"]);
-  shapes += petal(0, 2, `<circle r="48" fill="url(#hollow)"/>`);
+  const hollow = `<circle r="48" fill="url(#hollow)"/>`;
 
   CUPPED_PETALS.forEach((layer, n) => {
     defs += gradient(`cup${n}`, layer.radius * 1.02, [0.45, 0.76, 1], layer.colors);
+    let ring = n === 0 ? hollow : "";
     for (let i = 0; i < layer.petals; i++) {
       const angle = n * 41 + (i * 360) / layer.petals + (rnd() - 0.5) * 18;
       const d = cuppedPetal(layer.radius * (0.95 + rnd() * 0.1), rnd);
-      shapes += petal(angle, 2 - n, `<path d="${d}" fill="#06153F" opacity=".25" transform="scale(1.05)"/>
+      ring += petal(angle, `<path d="${d}" fill="#06153F" opacity=".25" transform="scale(1.05)"/>
         <path d="${d}" fill="url(#cup${n})" stroke="#EAF5FF" stroke-opacity=".6" stroke-width=".6"/>`);
     }
+    layers.push(ring);
   });
 
   // Stamens
@@ -112,12 +117,17 @@ function buildPeony() {
     const [x, y] = polar(r, a).split(" ");
     stamens += `<path d="M0 0L${x} ${y}" stroke="#7CC7FF" stroke-width=".5"/><circle cx="${x}" cy="${y}" r="1.35" fill="${i % 3 ? "#EEF6FF" : "#A9D4FF"}"/>`;
   }
-  shapes += petal(0, 0, `<circle r="21" fill="#0D2B74"/>${stamens}`);
+  layers.push(`<circle r="21" fill="#0D2B74"/>${stamens}`);
 
   // Shared colours sit in their own SVG so every copy of the flower can use them
   document.body.insertAdjacentHTML(
     "beforeend",
     `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${defs}</defs></svg>`
   );
-  return `<svg class="peony" viewBox="-112 -112 224 224">${shapes}</svg>`;
+  const svg = (art, attributes = "") => `<svg class="peony" viewBox="-112 -112 224 224" ${attributes}>${art}</svg>`;
+  return {
+    whole: svg(layers.join("")),
+    // One picture per layer, so a phone only has to grow a few images as it blooms
+    layered: layers.map((art, i) => svg(art, `style="--layer:${layers.length - 1 - i}"`)).join(""),
+  };
 }

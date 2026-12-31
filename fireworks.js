@@ -43,7 +43,6 @@ const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 const fireworks = {
   every: 0, // average seconds between launches; 0 = none
-  gather: null, // {x, y}: pull every spark to this point
 };
 let rockets = [];
 let sparks = [];
@@ -77,14 +76,16 @@ const petalEdge = (angle, petals) => 0.66 + 0.34 * Math.pow(Math.abs(Math.sin((a
 
 // Every spark flies straight out, so the peony keeps its shape as it opens
 function explode(rocket) {
-  const reach = Math.min(230, Math.max(125, width * 0.17)) * rocket.size;
-  const total = width < 700 ? 170 : 240;
+  const finale = rocket.finale;
+  const reach = finale ? finale.radius : Math.min(230, Math.max(125, width * 0.17)) * rocket.size;
+  const total = (width < 700 ? 170 : 240) * (finale ? 1.7 : 1);
   const room = (width < 700 ? 1000 : 1900) - sparks.length; // keeps phones smooth
-  const keep = Math.min(1, room / total);
+  const keep = finale ? 1 : Math.min(1, room / total);
   const turn = random(0, Math.PI * 2);
-  const tilt = random(0.82, 1);
+  const tilt = finale ? 1 : random(0.82, 1);
+  const gravity = finale ? 0 : GRAVITY;
 
-  blooms.push({ x: rocket.x, y: rocket.y, r: 0, vr: reach * 1.7, vy: 0, turn, tilt, age: 0, life: 2.3 });
+  blooms.push({ x: rocket.x, y: rocket.y, r: 0, vr: reach * 1.7, vy: 0, turn, tilt, gravity, age: 0, life: finale ? 3 : 2.3 });
 
   BURST_RINGS.forEach((ring, n) => {
     const count = Math.round(total * ring.share);
@@ -102,10 +103,18 @@ function explode(rocket) {
       sparks.push({
         x: rocket.x, y: rocket.y,
         vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed * tilt,
-        life: random(2, 2.6), age: 0,
+        life: finale ? random(2.6, 3.4) : random(2, 2.6), age: 0, gravity,
         color: pick(ring.colors),
       });
     }
+  });
+  if (finale) finale.opened();
+}
+
+// One last peony firework, sent to an exact spot. Resolves at the moment it bursts.
+function launchFinale(x, y, radius) {
+  return new Promise((opened) => {
+    rockets = [{ delay: 0, x, y: height * 0.88, targetY: y, speed: height * 0.7, size: 1, finale: { radius, opened } }];
   });
 }
 
@@ -144,7 +153,7 @@ function streak(x1, y1, x2, y2) {
 
 function frame(now) {
   requestAnimationFrame(frame); // browsers pause this while the tab is hidden
-  const dt = Math.min((now - lastFrame) / 1000, 0.05);
+  const dt = Math.min((now - lastFrame) / 1000, 0.1);
   lastFrame = now;
 
   if (fireworks.every && (nextLaunch -= dt) <= 0) {
@@ -162,6 +171,7 @@ function frame(now) {
     if ((r.delay -= dt) > 0) return true;
     r.y -= r.speed * dt;
     if (r.y <= r.targetY) {
+      r.y = r.targetY; // a slow phone can overshoot
       explode(r);
       return false;
     }
@@ -169,37 +179,29 @@ function frame(now) {
     return true;
   });
 
-  const target = fireworks.gather;
-  const drag = Math.exp((target ? -3.6 : -1.7) * dt);
-  sparks = sparks.filter((s) =>
-    target ? Math.hypot(s.x - target.x, s.y - target.y) > 26 : (s.age += dt) < s.life
-  );
-  blooms = blooms.filter((b) => (b.age += target ? dt * 6 : dt) < b.life);
+  const drag = Math.exp(-1.7 * dt);
+  sparks = sparks.filter((s) => (s.age += dt) < s.life);
+  blooms = blooms.filter((b) => (b.age += dt) < b.life);
   for (const b of blooms) {
     b.vr *= drag;
     b.r += b.vr * dt;
-    b.vy = (b.vy + GRAVITY * dt) * drag;
+    b.vy = (b.vy + b.gravity * dt) * drag;
     b.y += b.vy * dt;
     drawBloom(b);
   }
 
   for (const s of sparks) {
-    if (target) {
-      s.vx += (target.x - s.x) * 9 * dt;
-      s.vy += (target.y - s.y) * 9 * dt;
-    } else {
-      s.vy += GRAVITY * dt;
-    }
+    s.vy += s.gravity * dt;
     s.vx *= drag;
     s.vy *= drag;
     s.x += s.vx * dt;
     s.y += s.vy * dt;
-    const left = target ? 0.8 : 1 - s.age / s.life;
+    const left = 1 - s.age / s.life;
     fireCtx.globalAlpha = Math.min(1, left * 2.2) * (left < 0.4 ? random(0.4, 1) : 1);
     fireCtx.strokeStyle = s.color;
     fireCtx.lineWidth = 1.5 + left * 1.6;
-    const tail = target ? 0.09 : 0.03; // short tails keep the petals crisp
-    streak(s.x, s.y, s.x - s.vx * tail, s.y - s.vy * tail);
+    // Short tails keep the petals crisp
+    streak(s.x, s.y, s.x - s.vx * 0.03, s.y - s.vy * 0.03);
   }
   fireCtx.globalAlpha = 1;
 }

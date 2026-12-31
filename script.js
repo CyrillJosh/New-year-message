@@ -33,24 +33,23 @@ async function showFireworks() {
   for (let i = 0; i < 5; i++) launch(i * 0.35);
   nextLaunch = 2;
   fireworks.every = 0.55;
-  await wait(3.6);
-  // One last volley, so there are plenty of sparks to gather
+  await wait(4.2);
   fireworks.every = 0;
-  for (let i = 0; i < 6; i++) launch(i * 0.08);
-  await wait(1.3);
+  await wait(0.9); // let the sky clear a little
 }
 
-// The last sparks are drawn together, and the peony opens where they meet
+// The last firework opens as a peony, and the real flower grows out of its heart
 async function bloomPeony() {
-  rockets = [];
-  fireworks.gather = { x: width / 2, y: height * 0.46 };
-  await wait(0.45);
-  $("peony").classList.add("blooming");
-  $("peony").hidden = false;
-  move($("peony"), [{ transform: "rotate(-35deg)" }, { transform: "none" }], 3.6, "ease-out");
-  await wait(4.8);
-  sparks = [];
-  fireworks.gather = null;
+  const flower = $("peony");
+  flower.style.visibility = "hidden";
+  flower.hidden = false;
+  const box = flower.getBoundingClientRect();
+  const burst = launchFinale(box.left + box.width / 2, box.top + box.height / 2, box.width * 0.5);
+  await Promise.race([burst, wait(3)]); // never get stuck if the phone drops frames
+  await wait(0.7);
+  flower.classList.add("blooming");
+  flower.style.visibility = "";
+  await wait(4.4);
 }
 
 // The peony settles on the tip of the flap and seals the envelope
@@ -78,10 +77,10 @@ async function sealEnvelope() {
 // The flap lifts, taking the peony with it, and the letter rises out
 async function openEnvelope() {
   const flap = document.querySelector(".flap");
-  await move(flap, [
-    { transform: "perspective(900px) rotateX(0)" },
-    { transform: "perspective(900px) rotateX(180deg)" },
-  ], 1.1);
+  // A flat fold rather than a 3D turn, which Safari draws lopsided
+  await move(flap, [{ transform: "scaleY(1)" }, { transform: "scaleY(0)" }], 0.5, "ease-in");
+  $("seal").style.visibility = "hidden"; // now on the far side of the flap
+  await move(flap, [{ transform: "scaleY(0)" }, { transform: "scaleY(-1)" }], 0.6, "ease-out");
   flap.style.zIndex = 0; // now behind the letter
   await move(document.querySelector(".paper"), [
     { transform: "none" },
@@ -144,7 +143,8 @@ if (SETTINGS.from) {
 }
 document.querySelectorAll(".line").forEach((el, i) => el.style.setProperty("--i", i));
 const peony = buildPeony();
-for (const id of ["peony", "seal", "letter-peony"]) $(id).innerHTML = peony;
+$("peony").innerHTML = peony.layered;
+for (const id of ["seal", "letter-peony"]) $(id).innerHTML = peony.whole;
 $("message").hidden = true;
 
 // Wait until the page is actually on screen, so nothing is missed in a background tab
