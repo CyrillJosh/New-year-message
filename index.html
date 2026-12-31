@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050B1F">
+  <title>Happy New Year</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <canvas id="fireworks" aria-hidden="true"></canvas>
+  <canvas id="skyline" aria-hidden="true"></canvas>
+
+  <!-- 3, 2, 1, then the peony, then the envelope -->
+  <div id="stage" aria-hidden="true">
+    <div id="count"></div>
+
+    <div id="envelope" hidden>
+      <div class="paper"></div>
+      <svg class="pocket" viewBox="0 0 300 200" preserveAspectRatio="none">
+        <path d="M0 0L150 112L0 200Z" fill="#A9CDF5"/>
+        <path d="M300 0L150 112L300 200Z" fill="#A9CDF5"/>
+        <path d="M0 200L138 97Q150 88 162 97L300 200Z" fill="#C3DEFA"/>
+      </svg>
+      <div class="address">To <span data-name>Anj</span></div>
+      <div class="flap">
+        <div class="flap-shape"></div>
+        <div class="seal" id="seal"></div>
+      </div>
+    </div>
+
+    <div id="peony" hidden></div>
+  </div>
+
+  <!-- The message. Edit the words here; each line appears one after another. -->
+  <main id="message">
+    <article class="letter">
+      <div class="letter-peony" id="letter-peony" aria-hidden="true"></div>
+      <h1 class="line" tabindex="-1"><span class="phrase">Happy New Year,</span> <span class="name" data-name>Anj</span></h1>
+      <p class="line">Of everything this past year gave me, you are still my favourite part.</p>
+      <p class="line">Thank you for the laughter, the patience, and all the ordinary days you made feel special.</p>
+      <p class="line">Whatever 2027 brings, I want to meet it holding your hand.</p>
+      <p class="line love">I love you.</p>
+      <p class="line from" id="from" hidden></p>
+    </article>
+  </main>
+
+  <script src="peony.js"></script>
+  <script src="skyline.js"></script>
+  <script src="fireworks.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

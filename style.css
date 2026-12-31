@@ -1,0 +1,183 @@
+:root {
+  --midnight: #050B1F;
+  --horizon: #0F2A5F;
+  --royal: #1F55D6;
+  --sky-blue: #7CC7FF;
+  --ice: #EEF6FF;
+  --ink: #0B1F4D;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+
+html { background: var(--midnight); -webkit-text-size-adjust: 100%; }
+body { color: var(--ink); font-family: var(--serif); }
+
+/* The sky stays put even if a small screen has to scroll */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(var(--midnight) 25%, var(--horizon));
+}
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Everything that moves lives in here, so it can never widen the page */
+#stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+#stage > * { position: absolute; left: 50%; top: 46%; translate: -50% -50%; }
+
+/* 3, 2, 1 */
+#count {
+  color: var(--ice);
+  font-size: min(52vw, 60vh);
+  line-height: 1;
+  text-shadow: 0 0 .25em rgb(56 163 255 / .55);
+}
+
+/* Peony */
+#peony { width: min(84vw, 66vh, 34rem); aspect-ratio: 1; }
+.peony { display: block; width: 100%; height: 100%; overflow: visible; }
+.blooming .petal {
+  animation: bloom 2.2s cubic-bezier(.2, .75, .25, 1) backwards;
+  animation-delay: calc(var(--layer) * .16s);
+}
+@keyframes bloom { from { scale: 0; opacity: 0; } 25% { opacity: 1; } }
+
+/* Envelope, flap side up, with the peony as its seal */
+#envelope {
+  --w: min(86vw, 32rem, 84vh);
+  width: var(--w);
+  aspect-ratio: 3 / 2;
+  border-radius: calc(var(--w) * .015);
+  background: #5C8FD0;
+  box-shadow: 0 1.2rem 3rem rgb(3 7 22 / .55);
+}
+.paper {
+  position: absolute;
+  z-index: 1;
+  inset: 6% 5% 5%;
+  background: var(--ice);
+}
+.pocket { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
+.address {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 5%;
+  text-align: center;
+  font-size: calc(var(--w) * .066);
+  font-style: italic;
+  line-height: 1;
+}
+.flap {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  height: 62%;
+  transform-origin: top;
+  transform-style: preserve-3d;
+}
+.flap-shape {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#B4D4F7, #DCECFE);
+  clip-path: polygon(0 0, 100% 0, 54% 95%, 50% 98%, 46% 95%);
+}
+/* Sits on the tip of the flap; hidden once the flap has turned over */
+.seal {
+  position: absolute;
+  left: 37%;
+  bottom: calc(var(--w) * -.125);
+  width: 26%;
+  aspect-ratio: 1;
+  transform: translateZ(1px);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+/* Letter */
+#message {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 5rem 1.1rem 3rem;
+}
+.letter {
+  position: relative;
+  width: 100%;
+  max-width: 38rem;
+  padding: clamp(3.6rem, 9vw, 5.2rem) clamp(1.4rem, 6vw, 3.6rem) clamp(1.8rem, 5vw, 3rem);
+  background: linear-gradient(#F6FAFF, #DCEBFC);
+  border-radius: 4px;
+  box-shadow: 0 1.5rem 4rem rgb(3 7 22 / .6);
+  text-align: center;
+}
+.letter-peony {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: clamp(6.5rem, 24vw, 9rem);
+  translate: -50% -58%;
+}
+h1 {
+  margin-bottom: 1.4rem;
+  font-size: clamp(1.9rem, 7.5vw, 3.4rem);
+  font-weight: 400;
+  line-height: 1.1;
+  text-wrap: balance;
+  outline: none;
+}
+.phrase { white-space: nowrap; }
+.name { color: var(--royal); font-style: italic; }
+.letter p {
+  margin: 0 auto .9rem;
+  max-width: 30rem;
+  font-size: clamp(1.08rem, 2.6vw, 1.28rem);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.letter .love {
+  margin: 1.4rem auto 0;
+  color: var(--royal);
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+  font-style: italic;
+}
+.letter .from { margin: .6rem auto 0; }
+
+.js .line { opacity: 0; }
+.js .revealed .line {
+  animation: appear 1.2s ease-out forwards;
+  animation-delay: calc(var(--i) * 1.1s + .7s);
+}
+@keyframes appear {
+  from { opacity: 0; transform: translateY(.7rem); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Phones held sideways */
+@media (max-height: 480px) and (orientation: landscape) {
+  #message { padding: 3rem 1.5rem 1rem; }
+  .letter { max-width: 44rem; padding: 2.4rem 2rem 1rem; }
+  .letter-peony { width: 5rem; }
+  h1 { margin-bottom: .6rem; font-size: 1.9rem; }
+  .letter p { max-width: none; margin-bottom: .35rem; font-size: 1.02rem; line-height: 1.35; }
+  .letter .love { margin-top: .5rem; font-size: 1.4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blooming .petal { animation: none; }
+  .js .revealed .line { animation: none; opacity: 1; }
+}
